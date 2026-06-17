@@ -1,0 +1,59 @@
+# render.yaml — Deploy backend + bot on Render.com
+# Frontend: deploy /client as a separate Static Site on Render
+
+services:
+  # ─── Backend API + Bot (combined) ────────────────────────────────────────
+  - type: web
+    name: discord-bot-panel-server
+    runtime: node
+    region: oregon
+    plan: free
+    rootDir: .
+    buildCommand: npm install && npx prisma generate
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3001
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: DISCORD_CALLBACK_URL
+        sync: false          # e.g. https://your-app.onrender.com/auth/discord/callback
+      - key: DISCORD_GUILD_ID
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: discord-bot-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BOT_SOCKET_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false          # e.g. https://your-dashboard.onrender.com
+      - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: EXCHANGE_RATE_API_KEY
+        sync: false
+
+  # ─── Frontend Static Site ─────────────────────────────────────────────────
+  - type: web
+    name: discord-bot-panel-dashboard
+    runtime: static
+    rootDir: client
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false          # e.g. https://discord-bot-panel-server.onrender.com
+
+databases:
+  - name: discord-bot-db
+    databaseName: discordbot
+    user: discordbot
+    plan: free
